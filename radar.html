@@ -87,11 +87,12 @@ function checkScreenChange() {
       setTimeout(() => captureAndSolve(false), 150);
       return;
     }
-  }
-  lastFrameData = currentData;
-}
+  const prompt = "انظر للصورة: إذا لم يكن هناك سؤال مسابقة مع خيارات، اكتب NONE فقط. أما إذا كان هناك سؤال مع خيارات، اكتب رقم الخيار الصحيح (1 للأول من الأعلى، 2 للثاني، 3 للثالث) متبوعاً بمسافة ثم نص الإجابة فقط بدون أي شرح.";
+  const apiUrl = "https://" + "generativelanguage." + "://googleapis.com";
 
-async function captureAndSolve(isManual) {
+  try {
+    const response = await fetch(apiUrl, {
+
   if (isSolving || video.readyState !== 4) return;
   isSolving = true;
   const startTime = performance.now();
