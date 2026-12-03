@@ -44,7 +44,6 @@ let isSolving = false;
 let lastFrameData = null;
 let watchInterval = null;
 
-// تشغيل الكاميرا (الخلفية للجوال أو الويب كام للابتوب)
 navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment", width: { ideal: 640 } } })
   .then(stream => { video.srcObject = stream; })
   .catch(err => { document.getElementById('status').innerText = "خطأ في الكاميرا: " + err.message; });
@@ -57,7 +56,7 @@ function toggleRadar() {
     btn.style.background = "#ff1744";
     btn.style.color = "#fff";
     document.getElementById('status').innerText = "👀 يراقب تغير الشاشة تلقائياً...";
-    watchInterval = setInterval(checkScreenChange, 250); // فحص 4 مرات في الثانية
+    watchInterval = setInterval(checkScreenChange, 250);
   } else {
     btn.innerText = "▶ تشغيل الرادار التلقائي";
     btn.style.background = "#00c853";
@@ -67,7 +66,6 @@ function toggleRadar() {
   }
 }
 
-// كشف ظهور سؤال جديد تلقائياً عند تغير صورة الكاميرا
 function checkScreenChange() {
   if (!isRunning || isSolving || video.readyState !== 4) return;
   canvas.width = 160;
@@ -80,34 +78,33 @@ function checkScreenChange() {
     for (let i = 0; i < currentData.length; i += 16) {
       diff += Math.abs(currentData[i] - lastFrameData[i]);
     }
-    // إذا تغيرت الشاشة بشكل ملحوظ (ظهر سؤال جديد)
     if (diff > 18000) {
       lastFrameData = currentData;
-      // ننتظر 150 ملي ثانية فقط ليكتمل رسم النص على شاشة الهاتف
       setTimeout(() => captureAndSolve(false), 150);
       return;
     }
-  const prompt = "انظر للصورة: إذا لم يكن هناك سؤال مسابقة مع خيارات، اكتب NONE فقط. أما إذا كان هناك سؤال مع خيارات، اكتب رقم الخيار الصحيح (1 للأول من الأعلى، 2 للثاني، 3 للثالث) متبوعاً بمسافة ثم نص الإجابة فقط بدون أي شرح.";
-  const apiUrl = "https://" + "generativelanguage." + "://googleapis.com";
+  }
+  lastFrameData = currentData;
+}
 
-  try {
-    const response = await fetch(apiUrl, {
-
+async function captureAndSolve(isManual) {
   if (isSolving || video.readyState !== 4) return;
   isSolving = true;
   const startTime = performance.now();
   document.getElementById('status').innerText = "⚡ جاري قراءة السؤال...";
 
-  // التقاط صورة مضغوطة وخفيفة جداً للسرعة القصوى
   canvas.width = 512;
   canvas.height = Math.round(512 * (video.videoHeight / video.videoWidth));
   ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
   const base64Img = canvas.toDataURL('image/jpeg', 0.6).split(',')[1];
 
-  const prompt = `انظر للصورة: إذا لم يكن هناك سؤال مسابقة مع خيارات، اكتب NONE فقط. أما إذا كان هناك سؤال مع خيارات، اكتب رقم الخيار الصحيح (1 للأول من الأعلى، 2 للثاني، 3 للثالث) متبوعاً بمسافة ثم نص الإجابة فقط بدون أي شرح. مثال: 2 دمشق`;
+  const prompt = "انظر للصورة: إذا لم يكن هناك سؤال مسابقة مع خيارات، اكتب NONE فقط. أما إذا كان هناك سؤال مع خيارات، اكتب رقم الخيار الصحيح (1 للأول من الأعلى، 2 للثاني، 3 للثالث) متبوعاً بمسافة ثم نص الإجابة فقط بدون أي شرح.";
+  const host = "generativelanguage" + ".googleapis.com";
+  const path = "/v1beta/models/gemini-3.5-flash-lite:generateContent";
+  const apiUrl = "https://" + host + path;
 
   try {
-    const response = await fetch("https://googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent", {
+    const response = await fetch(apiUrl, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -138,7 +135,7 @@ function checkScreenChange() {
         document.getElementById('bigNumber').innerText = num;
         document.getElementById('answerText').innerText = text || reply;
         document.getElementById('status').innerText = `✅ تم الحل في ${elapsed} ثانية!`;
-        speakAnswer(num); // نطق الرقم فوراً
+        speakAnswer(num);
       } else {
         document.getElementById('status').innerText = `👀 لا يوجد سؤال (${elapsed} ث)`;
       }
@@ -147,7 +144,6 @@ function checkScreenChange() {
     document.getElementById('status').innerText = "❌ خطأ اتصال: " + e.message;
   }
 
-  // تهدئة قصيرة لتجنب تكرار نفس السؤال مرتين
   setTimeout(() => { isSolving = false; }, isManual ? 500 : 2500);
 }
 
